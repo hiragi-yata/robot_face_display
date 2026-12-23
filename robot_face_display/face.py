@@ -4,14 +4,36 @@
 
 import rclpy
 import time
+import sys
 from rclpy.node import Node
 from robot_face_display.face_art import make_face, COLORS, RESET
 from std_msgs.msg import Float32, String
 from geometry_msgs.msg import Twist
 
+
 class Face(Node):
     def __init__(self):
         super().__init__("face")
+        self.declare_parameter('obstacle_threshold', 0.3)
+        self.declare_parameter('low_battery_threshold', 20.0)
+        self.declare_parameter('surprise_threshold', 0.3)
+        self.declare_parameter('bored_timeout', 10.0)
+        self.obstacle_threshold = self.get_parameter('obstacle_threshold').value
+        self.low_battery_threshold = self.get_parameter('low_battery_threshold').value
+        self.surprise_threshold = self.get_parameter('surprise_threshold').value
+        self.bored_timeout = self.get_parameter('bored_timeout').value
+        if self.obstacle_threshold <= 0.0:
+            self.get_logger().error('obstacle_threshold must be greater than 0')
+            raise ValueError('invalid parameter')
+        if self.low_battery_threshold < 0.0 or self.low_battery_threshold > 100.0:
+            self.get_logger().error('low_battery_threshold must be between 0 and 100')
+            raise ValueError('invalid parameter')
+        if self.surprise_threshold <= 0.0:
+            self.get_logger().error('surprise_threshold must be greater than 0')
+            raise ValueError('invalid parameter')
+        if self.bored_timeout <= 0.0:
+            self.get_logger().error('bored_timeout must be greater than 0')
+            raise ValueError('invalid parameter')
         self.count = 0
         self.emotion = 'happy'
         self.battery = 100.0
@@ -49,7 +71,7 @@ class Face(Node):
         self.distance = msg.data
 
     def cb_cmd_vel(self, msg):
-        if abs(msg.linear.x - self.speed) >= 0.3:
+        if abs(msg.linear.x - self.speed) >= self.surprise_threshold:
             self.surprise_time = time.time()
         self.speed = msg.linear.x
         self.turn = msg.angular.z
@@ -57,21 +79,24 @@ class Face(Node):
 
     def decide_emotion(self):
         now = time.time()
-        if self.distance < 0.3:
+        if self.distance < self.obstacle_threshold:
             return 'scared'
         if now - self.surprise_time < 2.0:
             return 'surprised'
-        if self.battery < 20.0:
+        if self.battery < self.low_battery_threshold:
             return 'sleepy'
         if self.speed != 0.0 or self.turn != 0.0:
             return 'excited'
-        if now - self.last_cmd_time > 10.0:
+        if now - self.last_cmd_time > self.bored_timeout:
             return 'bored'
         return 'happy'
 
 
 def main():
     rclpy.init()
-    node = Face()
+    try:
+        node = Face()
+    except ValueError:
+        rclpy.shutdown()
+        sys.exit(1)
     rclpy.spin(node)
-
