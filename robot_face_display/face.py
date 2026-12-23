@@ -6,6 +6,7 @@ import rclpy
 import time
 import sys
 import random
+import math
 from rclpy.node import Node
 from robot_face_display.face_art import make_face, COLORS, RESET
 from std_msgs.msg import Float32, String
@@ -94,12 +95,21 @@ class Face(Node):
         return response
 
     def cb_battery(self, msg):
+        if math.isnan(msg.data) or msg.data < 0.0 or msg.data > 100.0:
+            self.get_logger().warn('invalid battery value')
+            return
         self.battery = msg.data
 
     def cb_obstacle(self, msg):
+        if math.isnan(msg.data) or msg.data < 0.0:
+            self.get_logger().warn('invalid obstacle distance')
+            return
         self.distance = msg.data
 
     def cb_cmd_vel(self, msg):
+        if math.isnan(msg.linear.x) or math.isnan(msg.angular.z):
+            self.get_logger().warn('invalid cmd_vel')
+            return
         if abs(msg.linear.x - self.speed) >= self.surprise_threshold:
             self.surprise_time = time.time()
         self.speed = msg.linear.x
