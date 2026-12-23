@@ -4,18 +4,33 @@
 
 FACE = {
     'happy': ('^     ^', r'\___/', ''),
-    'sleepy': ('-     -', r'~~~~~', ' zzz'),
-    'scared': ('>     <', r'/\/\/\/', ' (汗)'),
-    'surprised': ('.     .', r'o', ' !!'),
+    'sleepy': ('-     -', r'~~~~~', 'zzz'),
+    'scared': ('>     <', r'/\/\/\/', '(汗)'),
+    'surprised': ('.     .', r'O', '!!'),
     'bored': ('=     =', r'-----', ' ・・・'),
-    'excited': ('*     *', r'\___/', ' ♪'),
-
+    'excited': ('*     *', r'\___/', '♪'),
 }
 
+BLINK_EYES = '-     -'
+TALK_OPEN = 'o'
+TALK_CLOSED = '---'
 
-def make_face(emotion):
+
+def make_face(emotion, eyes_closed=False, mouth_open=False, speech=''):
     eyes, mouth, extra = FACE.get(emotion, FACE['happy'])
+    if eyes_closed:
+        eyes = BLINK_EYES
+    if speech != '':
+        if mouth_open:
+            mouth = TALK_OPEN
+        else:
+            mouth = TALK_CLOSED
+    if speech != '':
+        bubble = '    「' + speech + '」'
+    else:
+        bubble = ''
     lines = [
+        bubble,
         ' .' + '-' * 13 + '.',
         ' |' + eyes.center(13) + '| ' + extra,
         ' |' + ' '*13 + '|',
@@ -24,7 +39,15 @@ def make_face(emotion):
     ]
     return lines
 
+
 if __name__ == '__main__':
     for emotion in ['happy', 'sleepy', 'scared', 'surprised', 'bored', 'excited']:
         for line in make_face(emotion):
             print(line)
+
+    for line in make_face('happy', eyes_closed=True):
+        print(line)
+    for line in make_face('happy', mouth_open=True, speech='こんにちは！'):
+        print(line)
+    for line in make_face('happy', mouth_open=False, speech='こんにちは！'):
+        print(line)
