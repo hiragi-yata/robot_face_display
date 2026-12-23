@@ -5,10 +5,12 @@
 import rclpy
 import time
 import sys
+import random
 from rclpy.node import Node
 from robot_face_display.face_art import make_face, COLORS, RESET
 from std_msgs.msg import Float32, String
 from geometry_msgs.msg import Twist
+from std_srvs.srv import Trigger
 
 
 class Face(Node):
@@ -18,10 +20,12 @@ class Face(Node):
         self.declare_parameter('low_battery_threshold', 20.0)
         self.declare_parameter('surprise_threshold', 0.3)
         self.declare_parameter('bored_timeout', 10.0)
+        self.declare_parameter('phrases', ['こんにちは！', 'よろしくね！', '今日もがんばろう！'])
         self.obstacle_threshold = self.get_parameter('obstacle_threshold').value
         self.low_battery_threshold = self.get_parameter('low_battery_threshold').value
         self.surprise_threshold = self.get_parameter('surprise_threshold').value
         self.bored_timeout = self.get_parameter('bored_timeout').value
+        self.phrases = self.get_parameter('phrases').value
         if self.obstacle_threshold <= 0.0:
             self.get_logger().error('obstacle_threshold must be greater than 0')
             raise ValueError('invalid parameter')
@@ -33,6 +37,9 @@ class Face(Node):
             raise ValueError('invalid parameter')
         if self.bored_timeout <= 0.0:
             self.get_logger().error('bored_timeout must be greater than 0')
+            raise ValueError('invalid parameter')
+        if len(self.phrases) == 0:
+            self.get_logger().error('phrases must not be empty')
             raise ValueError('invalid parameter')
         self.count = 0
         self.emotion = 'happy'
@@ -47,6 +54,10 @@ class Face(Node):
         self.last_cmd_time = time.time()
         self.create_subscription(Twist, 'cmd_vel', self.cb_cmd_vel, 10)
         self.create_subscription(Float32, 'obstacle_distance', self.cb_obstacle, 10)
+        self.speech = ''
+        self.shown = 0
+        self.speech_done_time = 0.0
+        self.create_service(Trigger, 'talk', self.cb_talk)
         self.create_timer(0.1, self.cb_timer)
 
     def cb_timer(self):
@@ -58,11 +69,29 @@ class Face(Node):
             self.pub.publish(msg)
             self.last_emotion = self.emotion
         eyes_closed = self.count % 25 < 2
-        lines = make_face(self.emotion, eyes_closed=eyes_closed)
+        if self.speech != '':
+            if self.shown < len(self.speech):
+                self.shown += 1
+            elif self.speech_done_time == 0.0:
+                self.speech_done_time = time.time()
+            elif time.time() - self.speech_done_time > 3.0:
+                self.speech = ''
+        talking = self.speech != '' and self.shown < len(self.speech)
+        mouth_open = talking and self.count % 4 < 2
+        lines = make_face(self.emotion, eyes_closed=eyes_closed,
+                          mouth_open=mouth_open, speech=self.speech[:self.shown])
         text = '\033[2J\033[H'
         for line in lines:
             text += COLORS[self.emotion] + line + RESET + '\n'
         print(text, end='', flush=True)
+
+    def cb_talk(self, request, response):
+        self.speech = random.choice(self.phrases)
+        self.shown = 0
+        self.speech_done_time = 0.0
+        response.success = True
+        response.message = self.speech
+        return response
 
     def cb_battery(self, msg):
         self.battery = msg.data
