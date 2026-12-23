@@ -13,8 +13,9 @@ dir=~
 [ "$1" != "" ] && dir="$1"
 
 cd $dir/ros2_ws
+source /opt/ros/jazzy/setup.bash
 colcon build
-source $dir/.bashrc
+source install/setup.bash
 
 ### 正常な入力のテスト ###
 timeout 20 ros2 launch robot_face_display face.launch.py > /tmp/robot_face.log 2>&1 &
