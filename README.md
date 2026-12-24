@@ -2,7 +2,7 @@
 
 ![test](https://github.com/hiragi-yata/robot_face_display/actions/workflows/test.yml/badge.svg)
 
-ターミナル上にロボットの顔を表示するROS 2パッケージです。バッテリー残量、障害物までの距離、および速度コマンドに応じて、その表情が変化します。
+ターミナル上にロボットの顔を表示するROS 2パッケージです。バッテリー残量、障害物までの距離、および速度コマンドに応じて、その表情が変化する。
 
 ## 使い方
 
@@ -35,7 +35,6 @@ $ ros2 launch robot_face_display face.launch.py
 ### 値を送る
 
 別の端末で値を送ると、表情が変わる。
-
 
 #### バッテリー残量
 
@@ -81,6 +80,7 @@ $ ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{angular: {z: 1.0}}"
 ```
 
 以下のコマンドは速度を0にする。
+
 ```
 $ ros2 topic pub --once /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.0}}"
 ```
@@ -104,7 +104,6 @@ $ ros2 topic pub --once /obstacle_distance std_msgs/msg/Float32 "data: 0.1"
 $ ros2 topic pub --once /obstacle_distance std_msgs/msg/Float32 "data: 2.0"
 ```
 
-
 #### 今の感情を確かめる
 
 以下のコマンドで、今の感情を確認できる。
@@ -114,23 +113,25 @@ $ ros2 topic echo /emotion
 data: sleepy
 ---
 ```
+
 感情は、変わったときにだけ表示される。
 
 
 ### セリフを言わせる
 
 以下のコマンドでセリフを言わせることができる。
+3つのセリフからランダムに1つ選ばれ、吹き出しに1文字ずつ表示されて口が動き、3秒後に消える。
 
 ```
 $ ros2 service call /talk std_srvs/srv/Trigger
 ```
 
-
+![しゃべってる顔](images/face_talk.png)
 
 ### パラメータを変える
 
 起動するときに `-p パラメータ名:=値` を付けると、パラメータを変えることができる。
-以下のコマンドは、眠そうな顔になる電池の残量を20% から50% に変えて起動する。
+以下のコマンドは、眠そうな顔になる電池の残量を20%から50%に変えて起動する。
 
 ```
 $ ros2 run robot_face_display face --ros-args -p low_battery_threshold:=50.0
@@ -192,6 +193,7 @@ $ ros2 run robot_face_display face --ros-args -p low_battery_threshold:=50.0
 | 6 | `bored` | 速度指令が `bored_timeout` 秒以上来ていない |
 | 7 | `happy` | それ以外 |
 
+範囲外の値などは、警告を出して無視する。
 
 ## 必要なソフトウェア
 
@@ -204,12 +206,8 @@ ROS 2 以外に追加で必要なソフトウェアはない。
 
 ## ライセンス
 
-## ライセンス
-
 - このソフトウェアパッケージは、3条項BSDライセンスの下、再頒布および使用が許可される。
 - © 2026 Shuya Yata
-
-## 謝辞
 
 ## 謝辞
 

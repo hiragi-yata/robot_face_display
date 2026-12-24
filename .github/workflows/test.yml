@@ -1,9 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Shuya Yata
+# SPDX-License-Identifier: BSD-3-Clause
+
 name: test
 on: push
 jobs:
   test:
     runs-on: ubuntu-latest
-    container: ros:jazzy           #ROS 2 Jazzyの公式コンテナを使う
+    container: ros:jazzy
     steps:
       - uses: actions/checkout@v4
         with:
