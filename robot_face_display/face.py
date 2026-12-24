@@ -126,10 +126,11 @@ class Face(Node):
             return 'sleepy'
         if self.speed != 0.0 or self.turn != 0.0:
             return 'excited'
+        if self.speech != '':
+            return 'happy'
         if now - self.last_cmd_time > self.bored_timeout:
             return 'bored'
         return 'happy'
-
 
 def main():
     rclpy.init()
